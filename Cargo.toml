@@ -51,7 +51,7 @@ opt-oxipng = ["dep:oxipng"]
 exif = ["dep:kamadak-exif"]
 # HEIC/HEIF/AVIF input decoding (default on, Linux; Windows binaries keep the
 # feature stub — see docs/plans/17-static-libheif-and-jxl-avx512.md §B for the
-# gnullvm/ucrt follow-up). libheif-sys builds its vendored libheif 1.23.1
+# gnullvm/ucrt follow-up). libheif-sys builds its vendored libheif 1.23.7
 # statically (`embedded-libheif`); the codec plugins come from
 # pkg-config-visible static libde265 + dav1d (see tools/libheif-static/).
 # Keep an escape hatch: `--no-default-features` builds stay lean.
@@ -99,7 +99,7 @@ webp-animation = { version = "0.10", optional = true, features = ["static"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", optional = true }
 # native HEIC/HEIF/AVIF input decoder: `embedded-libheif` builds the vendored
-# libheif 1.23.1 statically (plugins off; version exactly matches the
+# libheif 1.23.7 statically (plugins off; version exactly matches the
 # bindings); codec decode plugins (libde265, dav1d) are resolved via
 # pkg-config from tools/libheif-static/build-decode-only.sh output.
 # `v1_19` is the minimum-version gate (not a pin).
