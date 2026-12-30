@@ -399,8 +399,14 @@ fn body(ui: &mut egui::Ui, state: &mut InspectorState, metric_caption: Option<&s
                 canvas.max,
             );
             let (a_size, b_size) = (
-                [texture_a.size()[0] as f32, texture_a.size()[1] as f32],
-                [texture_b.size()[0] as f32, texture_b.size()[1] as f32],
+                [
+                    texture_a.resolution()[0] as f32,
+                    texture_a.resolution()[1] as f32,
+                ],
+                [
+                    texture_b.resolution()[0] as f32,
+                    texture_b.resolution()[1] as f32,
+                ],
             );
             let clipped_a = painter.with_clip_rect(pane_a);
             clipped_a.image(
@@ -421,8 +427,14 @@ fn body(ui: &mut egui::Ui, state: &mut InspectorState, metric_caption: Option<&s
         InspectorMode::Swipe => {
             let split = crate::metrics::diff::swipe_split(canvas.width(), state.swipe);
             let (a_size, b_size) = (
-                [texture_a.size()[0] as f32, texture_a.size()[1] as f32],
-                [texture_b.size()[0] as f32, texture_b.size()[1] as f32],
+                [
+                    texture_a.resolution()[0] as f32,
+                    texture_a.resolution()[1] as f32,
+                ],
+                [
+                    texture_b.resolution()[0] as f32,
+                    texture_b.resolution()[1] as f32,
+                ],
             );
             let rect_a = display_rect(canvas, a_size, state.zoom, state.pan);
             let rect_b = display_rect(canvas, b_size, state.zoom, state.pan);
@@ -465,8 +477,8 @@ fn body(ui: &mut egui::Ui, state: &mut InspectorState, metric_caption: Option<&s
                 return;
             };
             let size = [
-                texture_diff.size()[0] as f32,
-                texture_diff.size()[1] as f32,
+                texture_diff.resolution()[0] as f32,
+                texture_diff.resolution()[1] as f32,
             ];
             painter.image(
                 texture_diff.id(),

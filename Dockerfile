@@ -4,7 +4,7 @@
 #
 # DEFAULT — full source build (reproduces the entire release pipeline):
 #   patched libjxl with AVX3/AVX3_ZEN4 highway kernels (runtime dispatch —
-#   safe on AVX2 and non-AVX machines), statically embedded libheif 1.23.1
+#   safe on AVX2 and non-AVX machines), statically embedded libheif 1.23.7
 #   with libde265 (HEVC/HEIC) and dav1d (AV1/AVIF) decode plugins, all
 #   linked into a static-pie musl binary.
 #   Requires the repository cloned with submodules:
@@ -44,9 +44,9 @@ COPY byteshaver /
 FROM ${SOURCE} AS byteshaver-bin
 
 # --- runtime -----------------------------------------------------------------
-# TODO(audit M-41): digest-pin at release time (FROM alpine:3.22@sha256:...)
+# TODO(audit M-41): digest-pin at release time (FROM alpine:3.24@sha256:...)
 # so published images cannot silently re-base
-FROM alpine:3.22
+FROM alpine:3.24
 COPY --from=byteshaver-bin /byteshaver /usr/local/bin/byteshaver
 COPY THIRD-PARTY-NOTICES.md docs/dependency-licenses.md /usr/share/doc/byteshaver/
 RUN chmod +x /usr/local/bin/byteshaver \

@@ -154,7 +154,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
 
 /// A pending native file/folder picker (M-25): `rfd::AsyncFileDialog`
 /// runs the portal round-trip on its own thread; the stored future is
-/// polled (noop waker — rfd 0.17 exposes a `Future`, not a pollable
+/// polled (noop waker — rfd exposes a `Future`, not a pollable
 /// `Promise`) once per frame from [`poll_dialog`], so opening a dialog
 /// never blocks painting or the job-progress UI.
 pub struct PendingFileDialog {

@@ -8,7 +8,7 @@ attribution conditions of their licenses.
 ## libheif + libde265 (dec-heif feature, statically embedded)
 
 `dec-heif` statically embeds **libheif** (via `libheif-sys`'s
-`embedded-libheif` feature, vendored at 1.23.1) and statically links
+`embedded-libheif` feature, vendored at 1.23.7) and statically links
 **libde265** (built by `tools/libheif-static/build-decode-only.sh`).
 Both are distributed under the **GNU Lesser General Public License,
 version 3.0 (LGPL-3.0)**.
@@ -17,8 +17,8 @@ Statically linking LGPL-3.0 libraries creates a Combined Work. To satisfy
 LGPL-3.0 §4 (Installation Information / Corresp. Source) for the release
 binaries, this repository:
 
-- pins the exact upstream sources used (libheif `1.23.1` via the vendored
-  copy in `libheif-sys 5.3.1`; libde265 `1.1.3` via the pinned tarball URL in
+- pins the exact upstream sources used (libheif `1.23.7` via the vendored
+  copy in `libheif-sys 5.4.0`; libde265 `1.1.3` via the pinned tarball URL in
   the build recipe), and
 - publishes the full build recipe (`tools/libheif-static/`) that relinks the
   application against modified versions of these libraries — rebuilding from
