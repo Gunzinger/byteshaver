@@ -32,7 +32,7 @@ jobs:
       # Create GitHub Release
       - name: Create GitHub Release
         id: gh_release
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
         with:
           name: Release ${{ github.ref_name }}
           tag_name: ${{ github.ref_name }}
@@ -132,17 +132,17 @@ jobs:
       - name: Cache llvm-mingw toolchain
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: ~/.tools/llvm-mingw-20260922
-          key: llvm-mingw-20260922-ucrt-ubuntu-22.04-x86_64
+          path: ~/.tools/llvm-mingw-20261215
+          key: llvm-mingw-20261215-ucrt-ubuntu-22.04-x86_64
 
       - name: Install Windows toolchain (llvm-mingw, UCRT)
         run: |
           set -euo pipefail
           sudo apt-get install --yes --no-install-recommends nasm ninja-build meson pkg-config patch
-          LLVM_MINGW_VERSION=20260922
+          LLVM_MINGW_VERSION=20261215
           # checksum pins the toolchain that compiles every shipped Windows
           # binary (audit H-8); empty = unverified download (loud warning)
-          LLVM_MINGW_SHA256="${LLVM_MINGW_SHA256:-bb7bb7654b33d5aa8712acb837c963b2e0c56352560c76105270a3268c665c21}"
+          LLVM_MINGW_SHA256="${LLVM_MINGW_SHA256:-7f4e94c4c3a22644d55d161c15c3c0cb4aae2373a83af87e460bb8c0af7058be}"
           TC="$HOME/.tools/llvm-mingw-$LLVM_MINGW_VERSION"
           if [ ! -x "$TC/bin/x86_64-w64-mingw32-clang" ]; then
             mkdir -p "$HOME/.tools"
@@ -168,7 +168,7 @@ jobs:
         run: rustup target add x86_64-pc-windows-gnullvm
 
       # rust package / target cache
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
       # ---------------------------------------------------------------
       # Linux CLI (musl, static-pie)
@@ -220,7 +220,7 @@ jobs:
       # tools/libheif-static/build-decode-only.sh; cached on the recipe hash
       # so unchanged libheif dependency versions/configurations never rebuild.
       # libheif itself is compiled by libheif-sys's `embedded-libheif` feature
-      # (vendored 1.23.1, plugins baked in, x265/aom absent => license-clean,
+      # (vendored 1.23.7, plugins baked in, x265/aom absent => license-clean,
       # see docs/plans/17-static-libheif-and-jxl-avx512.md).
       - name: Cache static heif codec deps
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -435,7 +435,7 @@ jobs:
 
       - name: Upload binaries to GitHub Release
         if: ${{ startsWith(github.ref, 'refs/tags/v') }}
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
         with:
           name: Release ${{ github.ref_name }}
           tag_name: ${{ github.ref_name }}
@@ -471,7 +471,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Download all built binaries
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: byteshaver-binaries-*
           merge-multiple: true
@@ -495,7 +495,7 @@ jobs:
           set -euo pipefail
           ZSTD_URL=https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-1.5.7.tar.gz
           ZSTD_SHA256=eb33e51f49a15e023950cd7825ca74a4a2b43db8354825ac24fc1b7ee09e6fa3
-          docker run --rm -v "$PWD":/w -w /w alpine:3.22 sh -c '
+          docker run --rm -v "$PWD":/w -w /w alpine:3.24 sh -c '
             set -e
             apk add --no-cache gcc musl-dev make curl mingw-w64-gcc >/dev/null
             curl -sL -o zstd-1.5.7.tar.gz '"$ZSTD_URL"'
@@ -588,7 +588,9 @@ jobs:
           sudo apt-get install --yes --no-install-recommends wine64 >/dev/null
           export WINEPREFIX="$RUNNER_TEMP/wine-prefix" WINEDEBUG=-all
           export WINEDLLOVERRIDES="mscoree=d;mshtml=d"   # no mono/gecko prompts
-          for exe in "current_release/byteshaver-${VERSION}.exe" \
+          # the unpacked exes sit in the merged download dir; only the packed
+          # copies are written to current_release/
+          for exe in "to_pack/byteshaver-${VERSION}.exe" \
                      "current_release/byteshaver-${VERSION}-packed.exe"; do
             test -f "$exe" || { echo "missing $exe"; ls -la current_release/; exit 1; }
             wine64 "$exe" --version
@@ -599,7 +601,7 @@ jobs:
 
       - name: Upload packed binaries to GitHub Release
         if: ${{ startsWith(github.ref, 'refs/tags/v') }}
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
         with:
           name: Release ${{ github.ref_name }}
           tag_name: ${{ github.ref_name }}
@@ -632,7 +634,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Download prebuilt binary
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: byteshaver-binaries-${{ env.BASE_CPU }}
           path: artifact
@@ -682,8 +684,11 @@ jobs:
             byteshaver /tmp/fake.heic webp -o /tmp/o 2>&1 | grep -qi libheif \
               && echo "libheif decode path: active"'
           # real HEIC end-to-end: synthesize a Y4M frame, encode a HEIC via
-          # heif-enc (x265 plugin), decode with byteshaver to three targets
-          docker run --rm byteshaver:validate-alpine sh -c '
+          # heif-enc (x265 plugin), decode with byteshaver to three targets.
+          # --user root: the image's default USER is the unprivileged
+          # `byteshaver` account (Dockerfile), but apk needs root to lock its
+          # database — only this fixture-building step needs the installer
+          docker run --rm --user root byteshaver:validate-alpine sh -c '
             apk add --no-cache libheif-plugins-all libheif-tools x265 >/dev/null
             { printf "YUV4MPEG2 W64 H64 F30:1 It A1:1 C420jpeg\nFRAME\n"; head -c 6144 /dev/zero; } > /tmp/in.y4m
             heif-enc /tmp/in.y4m -o /tmp/real.heic -q 80 >/dev/null
@@ -742,7 +747,7 @@ jobs:
         # that's the alpine/apk name used in the Dockerfile)
         run: sudo apt-get install --yes --no-install-recommends pkg-config libde265-dev libdav1d-dev nasm ninja-build
 
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
       # Cargo publish (once!) — publishing an already-published version
       # (e.g. re-tagging a release after a pipeline fix) is a no-op, not an
@@ -776,7 +781,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Download prebuilt binary
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: byteshaver-binaries-${{ env.BASE_CPU }}
           path: artifact
@@ -788,7 +793,7 @@ jobs:
           cp "$BIN" byteshaver
 
       - name: Log in to Docker Hub
-        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
@@ -816,7 +821,7 @@ jobs:
             SOURCE=prebuilt
 
       - name: Push README.md to Dockerhub
-        uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d9b5a223409c68ddfa # v5
+        uses: peter-evans/dockerhub-description@19aa72802ae6730a0c3106ae5a7927a91d2177d4 # v5
         if: ${{ startsWith(github.ref, 'refs/tags/v') }}
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
