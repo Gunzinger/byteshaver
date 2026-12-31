@@ -104,7 +104,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-Source: https://github.com/facebook/zstd (release 1.5.7)
+Source: https://github.com/facebook/zstd (release 1.6.0)
 
 ## libjxl + bundled third-party code (jxl feature, statically embedded)
 
