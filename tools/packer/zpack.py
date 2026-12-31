@@ -21,9 +21,9 @@ import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
 # zstd decoder embedded in the release stubs (tools/packer/build-stubs.sh,
-# tools/packer/selftest.sh and the workflow all pin zstd 1.5.7); frames
+# tools/packer/selftest.sh and the workflow all pin zstd 1.6.0); frames
 # emitted by a different zstd major.minor may not be decodable by it
-ZSTD_DECODER_VERSION = "1.5.7"
+ZSTD_DECODER_VERSION = "1.6.0"
 
 # both stubs die() past this many frames (fixed-size tail window in zpe)
 MAX_FRAMES = 4096

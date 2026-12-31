@@ -14,28 +14,37 @@ cd "$(dirname "$0")/../.."
 OUT="$PWD/packer-out"
 mkdir -p "$OUT"
 
-ZSTD_URL="https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-1.5.7.tar.gz"
-ZSTD_SHA256="eb33e51f49a15e023950cd7825ca74a4a2b43db8354825ac24fc1b7ee09e6fa3"
+ZSTD_URL="https://github.com/facebook/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz"
+ZSTD_SHA256="2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8"
 
 echo "==> zstd sources"
-if [ ! -f zstd-1.5.7/lib/zstd.h ]; then
-    rm -rf zstd-1.5.7
-    echo "  fetching zstd 1.5.7"
-    curl -sL -o zstd-1.5.7.tar.gz "$ZSTD_URL"
-    echo "$ZSTD_SHA256  zstd-1.5.7.tar.gz" | sha256sum -c -
-    tar xzf zstd-1.5.7.tar.gz
+if [ ! -f zstd-1.6.0/lib/zstd.h ]; then
+    rm -rf zstd-1.6.0
+    echo "  fetching zstd 1.6.0"
+    curl -sL -o zstd-1.6.0.tar.gz "$ZSTD_URL"
+    echo "$ZSTD_SHA256  zstd-1.6.0.tar.gz" | sha256sum -c -
+    tar xzf zstd-1.6.0.tar.gz
 fi
 
 echo "==> ELF stub (linux)"
 if command -v gcc >/dev/null; then
-    [ -f zstd-1.5.7/lib/libzstd.a ] || \
-        make -C zstd-1.5.7/lib libzstd.a -j"$(nproc)" \
+    [ -f zstd-1.6.0/lib/libzstd.a ] || \
+        make -C zstd-1.6.0/lib libzstd.a -j"$(nproc)" \
             CFLAGS="-Os -ffunction-sections -fdata-sections -DDYNAMIC_BMI2=0" \
             ZSTD_LEGACY_SUPPORT=0 >/dev/null
     gcc -Os -static -s -ffunction-sections -fdata-sections -Wl,--gc-sections \
-        tools/packer/zpack_stub.c zstd-1.5.7/lib/libzstd.a \
-        -Izstd-1.5.7/lib -lpthread -o "$OUT/zpack-stub"
+        tools/packer/zpack_stub.c zstd-1.6.0/lib/libzstd.a \
+        -Izstd-1.6.0/lib -lpthread -o "$OUT/zpack-stub"
     echo "  $OUT/zpack-stub ($(stat -c%s "$OUT/zpack-stub") B)"
+    # static zstd CLI from the same verified sources: pack with the exact
+    # build the stub decodes with (zpack.py refuses a major.minor mismatch
+    # and distro CLIs drift) — put $OUT first on PATH when packing
+    if make -C zstd-1.6.0/programs zstd -j"$(nproc)" MOREFLAGS="-static -Os -s" >/dev/null 2>&1 \
+        && cp zstd-1.6.0/programs/zstd "$OUT/zstd"; then
+        echo "  $OUT/zstd ($(stat -c%s "$OUT/zstd") B) — pack with: PATH=\"$OUT:\$PATH\" python3 tools/packer/zpack.py ..."
+    else
+        echo "  SKIP: static zstd CLI build failed (pack with a host zstd $(sed -n 's/^ZSTD_DECODER_VERSION = "\(.*\..*\)\..*"/\1/p' tools/packer/zpack.py).x on PATH instead)"
+    fi
 else
     echo "  SKIP: no host gcc"
 fi
@@ -55,7 +64,7 @@ else
     # windows-flavoured libzstd in a private copy (clean first: never reuse
     # objects from a host build)
     rm -rf "$OUT/zstd-pe" && mkdir -p "$OUT/zstd-pe"
-    cp -r zstd-1.5.7/lib/. "$OUT/zstd-pe/"
+    cp -r zstd-1.6.0/lib/. "$OUT/zstd-pe/"
     make -C "$OUT/zstd-pe" clean >/dev/null 2>&1 || true
     make -C "$OUT/zstd-pe" libzstd.a -j"$(nproc)" CC="$PE_CC" AR="$PE_AR" \
         CFLAGS="-Os -ffunction-sections -fdata-sections -DDYNAMIC_BMI2=0" \

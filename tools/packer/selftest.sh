@@ -11,8 +11,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-ZSTD_URL="https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-1.5.7.tar.gz"
-ZSTD_SHA256="eb33e51f49a15e023950cd7825ca74a4a2b43db8354825ac24fc1b7ee09e6fa3"
+ZSTD_URL="https://github.com/facebook/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz"
+ZSTD_SHA256="2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8"
 
 WORK="$(mktemp -d)"
 OUT="$PWD/packer-out"
@@ -66,15 +66,15 @@ EOF
 }
 
 echo "==> [1/4] zstd sources + host build"
-if [ ! -f zstd-1.5.7/lib/zstd.h ]; then
-    rm -rf zstd-1.5.7
-    echo "  fetching zstd 1.5.7"
-    curl -sL -o zstd-1.5.7.tar.gz "$ZSTD_URL"
-    echo "$ZSTD_SHA256  zstd-1.5.7.tar.gz" | sha256sum -c -
-    tar xzf zstd-1.5.7.tar.gz
+if [ ! -f zstd-1.6.0/lib/zstd.h ]; then
+    rm -rf zstd-1.6.0
+    echo "  fetching zstd 1.6.0"
+    curl -sL -o zstd-1.6.0.tar.gz "$ZSTD_URL"
+    echo "$ZSTD_SHA256  zstd-1.6.0.tar.gz" | sha256sum -c -
+    tar xzf zstd-1.6.0.tar.gz
 fi
-if [ ! -f zstd-1.5.7/lib/libzstd.a ]; then
-    make -C zstd-1.5.7/lib libzstd.a -j"$(nproc)" \
+if [ ! -f zstd-1.6.0/lib/libzstd.a ]; then
+    make -C zstd-1.6.0/lib libzstd.a -j"$(nproc)" \
         CFLAGS="-Os -ffunction-sections -fdata-sections -DDYNAMIC_BMI2=0" \
         ZSTD_LEGACY_SUPPORT=0 >/dev/null
 fi
@@ -84,8 +84,8 @@ if ! command -v gcc >/dev/null; then
     skip "no host gcc"
 else
     gcc -Os -static -s -ffunction-sections -fdata-sections -Wl,--gc-sections \
-        tools/packer/zpack_stub.c zstd-1.5.7/lib/libzstd.a \
-        -Izstd-1.5.7/lib -lpthread -o "$WORK/zpack-stub"
+        tools/packer/zpack_stub.c zstd-1.6.0/lib/libzstd.a \
+        -Izstd-1.6.0/lib -lpthread -o "$WORK/zpack-stub"
     gcc -O2 -static -o "$WORK/payload" "$WORK/payload.c"
     python3 tools/packer/zpack.py "$WORK/zpack-stub" "$WORK/payload" "$WORK/packed" --frames 4
 
@@ -124,7 +124,7 @@ if [ -z "$PE_CC" ]; then
 else
     # second, windows-flavoured libzstd (clean first: never reuse host .o)
     rm -rf "$WORK/zstd-pe" && mkdir -p "$WORK/zstd-pe"
-    cp -r zstd-1.5.7/lib/. "$WORK/zstd-pe/"
+    cp -r zstd-1.6.0/lib/. "$WORK/zstd-pe/"
     make -C "$WORK/zstd-pe" clean >/dev/null 2>&1 || true
     make -C "$WORK/zstd-pe" libzstd.a -j"$(nproc)" CC="$PE_CC" AR="$PE_AR" \
         CFLAGS="-Os -ffunction-sections -fdata-sections -DDYNAMIC_BMI2=0" \

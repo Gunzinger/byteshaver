@@ -493,33 +493,46 @@ jobs:
       - name: Build zpack stubs
         run: |
           set -euo pipefail
-          ZSTD_URL=https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-1.5.7.tar.gz
-          ZSTD_SHA256=eb33e51f49a15e023950cd7825ca74a4a2b43db8354825ac24fc1b7ee09e6fa3
+          ZSTD_URL=https://github.com/facebook/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz
+          ZSTD_SHA256=2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8
           docker run --rm -v "$PWD":/w -w /w alpine:3.24 sh -c '
             set -e
             apk add --no-cache gcc musl-dev make curl mingw-w64-gcc >/dev/null
-            curl -sL -o zstd-1.5.7.tar.gz '"$ZSTD_URL"'
-            echo '"$ZSTD_SHA256"'  zstd-1.5.7.tar.gz | sha256sum -c -
-            tar xzf zstd-1.5.7.tar.gz
+            curl -sL -o zstd-1.6.0.tar.gz '"$ZSTD_URL"'
+            echo '"$ZSTD_SHA256"'  zstd-1.6.0.tar.gz | sha256sum -c -
+            tar xzf zstd-1.6.0.tar.gz
             ZFLAGS="-Os -ffunction-sections -fdata-sections -DDYNAMIC_BMI2=0"
-            make -C zstd-1.5.7/lib libzstd.a -j4 CFLAGS="$ZFLAGS" ZSTD_LEGACY_SUPPORT=0 >/dev/null
+            make -C zstd-1.6.0/lib libzstd.a -j4 CFLAGS="$ZFLAGS" ZSTD_LEGACY_SUPPORT=0 >/dev/null
             gcc -Os -static -s -ffunction-sections -fdata-sections -Wl,--gc-sections \
-              tools/packer/zpack_stub.c zstd-1.5.7/lib/libzstd.a -Izstd-1.5.7/lib \
+              tools/packer/zpack_stub.c zstd-1.6.0/lib/libzstd.a -Izstd-1.6.0/lib \
               -lpthread -o zpack-stub
-            cp -a zstd-1.5.7 zstd-win
+            cp -a zstd-1.6.0 zstd-win
             make -C zstd-win/lib clean >/dev/null 2>&1 || true
             make -C zstd-win/lib libzstd.a -j4 CC=x86_64-w64-mingw32-gcc AR=x86_64-w64-mingw32-ar \
               CFLAGS="$ZFLAGS" ZSTD_LEGACY_SUPPORT=0 >/dev/null
             x86_64-w64-mingw32-gcc -Os -static -s -ffunction-sections -fdata-sections \
               -Wl,--gc-sections tools/packer/zpe_stub.c zstd-win/lib/libzstd.a \
               -Izstd-win/lib -lpthread -o zpe-stub.exe
-            ls -l zpack-stub zpe-stub.exe
+            # static zstd CLI from the SAME verified sources: the pack step
+            # compresses with the exact build the stubs decode with instead
+            # of whatever the runner image ships — zpack.py refuses a
+            # major.minor mismatch, and the ubuntu image moved 1.5 -> 1.6
+            # between v0.7.2 and v0.7.3 (first v0.7.3 attempt died on it)
+            mkdir -p zstd-bin
+            make -C zstd-1.6.0/programs zstd -j4 MOREFLAGS="-static -Os -s" >/dev/null 2>&1
+            cp zstd-1.6.0/programs/zstd zstd-bin/zstd
+            zstd-bin/zstd --version
+            ls -l zpack-stub zpe-stub.exe zstd-bin/zstd
           '
 
+      # the stubs' tarball-mate CLI (built above) shadows the runner zstd:
+      # compressor and embedded decoder are the same pinned source tree
       - name: Pack, verify and checksum
         shell: bash
         run: |
           set -euo pipefail
+          export PATH="$PWD/zstd-bin:$PATH"
+          zstd --version
           mkdir -p current_release
           for f in to_pack/byteshaver*; do
             case "$f" in *.sha256) continue ;; esac
