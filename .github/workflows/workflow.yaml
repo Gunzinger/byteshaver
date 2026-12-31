@@ -138,7 +138,7 @@ jobs:
       - name: Install Windows toolchain (llvm-mingw, UCRT)
         run: |
           set -euo pipefail
-          sudo apt-get install --yes --no-install-recommends nasm ninja-build meson pkg-config patch
+          sudo apt-get update >/dev/null && sudo apt-get install --yes --no-install-recommends nasm ninja-build meson pkg-config patch
           LLVM_MINGW_VERSION=20261215
           # checksum pins the toolchain that compiles every shipped Windows
           # binary (audit H-8); empty = unverified download (loud warning)
@@ -346,6 +346,9 @@ jobs:
       - name: Smoke-test the linux GUI (xvfb launch)
         shell: bash
         run: |
+          # apt-get update first: the runner image's package indexes go stale
+          # mid-cycle (404s on wine64 deps killed the first v0.7.3 run)
+          sudo apt-get update >/dev/null
           sudo apt-get install --yes --no-install-recommends \
             xvfb libgl1 libgl1-mesa-dri libegl1 \
             libx11-6 libxkbcommon-x11-0 libxcursor1 libxrandr2 libxi6 \
@@ -567,6 +570,7 @@ jobs:
       - name: Smoke-test the packed linux GUI (xvfb launch)
         shell: bash
         run: |
+          sudo apt-get update >/dev/null
           sudo apt-get install --yes --no-install-recommends \
             xvfb libgl1 libgl1-mesa-dri libegl1 \
             libx11-6 libxkbcommon-x11-0 libxcursor1 libxrandr2 libxi6 \
@@ -598,7 +602,11 @@ jobs:
       - name: Smoke-test the windows exes (wine)
         shell: bash
         run: |
-          sudo apt-get install --yes --no-install-recommends wine64 >/dev/null
+          # `wine`, not `wine64`: on ubuntu-24.04 the wine64 package ships only
+          # the loader (/usr/lib/wine/wine64) with no command on PATH — the
+          # /usr/bin/wine wrapper this step calls comes with the `wine`
+          # meta-package (wine 9.0 there; the default prefix is win64)
+          sudo apt-get update >/dev/null && sudo apt-get install --yes --no-install-recommends wine >/dev/null
           export WINEPREFIX="$RUNNER_TEMP/wine-prefix" WINEDEBUG=-all
           export WINEDLLOVERRIDES="mscoree=d;mshtml=d"   # no mono/gecko prompts
           # the unpacked exes sit in the merged download dir; only the packed
@@ -606,7 +614,7 @@ jobs:
           for exe in "to_pack/byteshaver-${VERSION}.exe" \
                      "current_release/byteshaver-${VERSION}-packed.exe"; do
             test -f "$exe" || { echo "missing $exe"; ls -la current_release/; exit 1; }
-            wine64 "$exe" --version
+            wine "$exe" --version
           done
           # the zpe stub's child may outlive the initial process; wait it out
           wineserver -w || true
@@ -758,7 +766,7 @@ jobs:
       - name: Install dec-heif verify deps (crates.io publish)
         # note: the Debian/Ubuntu package is libdav1d-dev (NOT dav1d-dev —
         # that's the alpine/apk name used in the Dockerfile)
-        run: sudo apt-get install --yes --no-install-recommends pkg-config libde265-dev libdav1d-dev nasm ninja-build
+        run: sudo apt-get update >/dev/null && sudo apt-get install --yes --no-install-recommends pkg-config libde265-dev libdav1d-dev nasm ninja-build
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
@@ -775,7 +783,7 @@ jobs:
           set -e
           echo "$out"
           if [ $rc -ne 0 ]; then
-            if echo "$out" | grep -q "already exists"; then
+            if echo "$out" | grep -qE "already (exists|uploaded|published)"; then
               echo "byteshaver ${VERSION} is already published on crates.io — skipping"
               exit 0
             fi
